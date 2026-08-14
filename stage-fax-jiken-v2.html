@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>誤爆FAX、バレるまであと8ターン</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@700;900&display=swap');
+:root{
+  --navy: #16204A;
+  --navy2: #23306B;
+  --gold: #E8C15A;
+  --gold-dim: #B99A46;
+  --paper: #F4EFE0;
+  --red: #C64545;
+  --blue-hl: #4F8FE8;
+  --good: #4CAF6D;
+}
+*{ box-sizing:border-box; }
+html,body{
+  margin:0; padding:0; height:100%;
+  font-family:'DotGothic16', 'M PLUS Rounded 1c', sans-serif;
+  color: var(--paper);
+  background:
+    radial-gradient(circle at 80% 0%, #3A4A9C 0%, transparent 45%),
+    linear-gradient(180deg, #0C1230 0%, #16204A 55%, #0C1230 100%);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden;
+}
+#app{ width:min(94vw, 460px); text-align:center; }
+
+h1{
+  font-size: clamp(15px, 4.8vw, 20px);
+  margin: 4px 0 2px;
+  color: var(--gold);
+  letter-spacing: 1px;
+  text-shadow: 2px 2px 0 #000;
+}
+.sub{
+  font-size: 10.5px;
+  color: #cfd6f5;
+  margin-bottom: 10px;
+  letter-spacing: 1px;
+}
+
+.panel{
+  background: linear-gradient(180deg, var(--navy2), var(--navy));
+  border-radius: 6px;
+  padding: 14px 14px 16px;
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 0 2px #0C1230 inset, 0 12px 26px rgba(0,0,0,0.5);
+  position: relative;
+  min-height: 460px;
+}
+
+.hud-top{
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom: 12px; font-size: 11px;
+}
+.turn-badge{
+  background: var(--navy);
+  border: 2px solid var(--gold);
+  border-radius: 4px;
+  padding: 6px 12px;
+  color: var(--gold);
+  font-weight:700;
+  letter-spacing: 1px;
+}
+
+.boss-panel{
+  display:flex; align-items:center; gap:8px;
+  background: var(--navy);
+  border: 2px solid var(--gold-dim);
+  border-radius: 4px;
+  padding: 6px 12px;
+}
+.boss-icon{ font-size: 22px; line-height:1; transition: transform 0.2s; }
+.boss-icon.bump{ transform: scale(1.3); }
+.boss-label{ font-size: 9.5px; color:#cfd6f5; letter-spacing:0.5px; }
+
+.target-badge{
+  font-size: 10.5px; color:#cfd6f5;
+  background: var(--navy); border: 1px dashed var(--gold-dim);
+  border-radius: 4px; padding: 5px 10px; margin-bottom: 10px;
+  text-align:left; letter-spacing:0.5px;
+}
+
+.event-card{
+  background: var(--navy2);
+  border: 2px solid var(--gold-dim);
+  border-radius: 6px;
+  padding: 14px;
+  margin-bottom: 10px;
+  text-align:left;
+  min-height: 170px;
+}
+.event-icon{ font-size: 28px; margin-bottom: 4px; }
+.event-title{ color: var(--gold); font-size: 13px; font-weight:700; margin-bottom: 6px; letter-spacing:1px; }
+.event-text{ font-size: 11.5px; line-height:1.6; color:#e3e7f7; margin-bottom: 12px; }
+
+.choice-btn{
+  display:block; width:100%;
+  background: var(--navy); border: 2px solid var(--gold-dim);
+  border-radius: 4px; padding: 9px 10px; margin-bottom: 7px;
+  color: var(--paper); font-family:inherit; font-size: 11.5px; text-align:left;
+  cursor:pointer;
+}
+.choice-btn:active{ filter:brightness(1.3); }
+.choice-btn .clabel{ font-weight:700; color:var(--gold); display:block; margin-bottom:3px; }
+.choice-btn .cdelta{ font-size: 11px; letter-spacing:1px; }
+.choice-btn .cdelta span{ margin-right: 10px; font-weight:700; }
+.bareUp{ color:#FF9D9D; }
+.bareDown{ color:#8FE0A8; }
+.shinraiUp{ color:#8FC4FF; }
+.shinraiDown{ color:#FFB980; }
+
+.advance-wrap{ text-align:center; margin-top: 4px; }
+.advance-btn{
+  display:inline-flex; align-items:center; gap:6px;
+  background: transparent; border: none;
+  color: var(--gold); font-family:inherit; font-size: 12px; font-weight:700;
+  cursor:pointer; padding: 8px 14px;
+  border-bottom: 2px solid var(--gold-dim);
+}
+.advance-btn:active{ filter:brightness(1.3); }
+
+.msg{
+  min-height: 30px;
+  font-size: 11px;
+  color: var(--paper);
+  background: var(--navy);
+  border: 1px solid var(--gold-dim);
+  border-radius: 4px;
+  padding: 6px 8px;
+  margin-bottom: 10px;
+  text-align:left;
+  line-height:1.5;
+}
+
+button.footer-btn{
+  font-family: inherit; font-weight: 700;
+  border: 2px solid var(--gold-dim); border-radius: 4px;
+  padding: 8px 14px; font-size: 11px; cursor: pointer;
+  background: var(--navy2); color: var(--paper); letter-spacing: 1px;
+}
+button.footer-btn:active{ filter: brightness(1.2); }
+
+.overlay{
+  position:absolute; inset:0;
+  background: rgba(6,10,28,0.97);
+  border-radius: 6px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding: 18px;
+  animation: fadein 0.15s ease-out;
+}
+@keyframes fadein{ from{opacity:0;} to{opacity:1;} }
+.overlay .big{ font-size: 32px; margin-bottom: 6px; }
+.overlay h2{ color: var(--gold); font-size: 16px; margin: 2px 0 8px; letter-spacing:2px; }
+.overlay p{ font-size: 11px; line-height:1.8; margin: 0 0 14px; color:#e3e7f7; }
+.btnrow{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+button.good{ background: var(--good); border-color:#2c6b42; color:#fff; font-family:inherit; font-weight:700; border-radius:4px; padding:9px 14px; font-size:12px; cursor:pointer; border:2px solid #2c6b42; }
+
+.intro-body{ font-size: 11px; line-height:1.8; color:#e3e7f7; text-align:left; margin-bottom: 10px; }
+.intro-body b{ color: var(--gold); }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>誤爆FAX、バレるまであと8ターン</h1>
+  <div class="sub">OLちゃん、オフィス事件簿</div>
+
+  <div class="panel">
+    <div class="hud-top">
+      <div class="turn-badge" id="turnBadge">TURN - / 8</div>
+      <div class="boss-panel">
+        <div class="boss-icon" id="bossIcon">☺️</div>
+        <div class="boss-label">上司の気配</div>
+      </div>
+    </div>
+    <div class="target-badge" id="targetBadge">🌀 誤爆先:見ず知らずの一般人</div>
+
+    <div class="event-card" id="eventCard"></div>
+
+    <div class="msg" id="msg">上司が外出から戻るまでに、事態を収拾せよ。</div>
+    <div class="btnrow">
+      <button class="footer-btn" onclick="showIntro()">📖 遊び方</button>
+      <button class="footer-btn" onclick="initGame()">🔄 やり直す</button>
+    </div>
+
+    <div class="overlay" id="overlay" style="display:none;"></div>
+  </div>
+</div>
+
+<script>
+// バレ度(bare) / 信頼度(shinrai) : 0-100、内部でのみ保持し画面には出さない
+let state = {};
+
+const EVENTS = [
+  { turn:1, type:"forced", icon:"📠", title:"事件発生", text:"得意先向けの重要書類をFAXで送ろうとしたら、番号を打ち間違えて全く関係ない会社に送ってしまった…。", effect:{bare:10, shinrai:0}, resultText:"やってしまった。上司が戻るまでに、なんとかしなければ。" },
+  { turn:2, type:"choice", icon:"🗨️", title:"誤送信先から確認の電話", text:"「あの…そちらから変な書類が届いたのですが」と電話が鳴った。",
+    choices:[
+      { label:"正直に謝る", bare:10, shinrai:5, flavor:"平謝りしつつ事情を説明。相手は「よくあることです」と納得してくれたが、社内には話が伝わりやすくなった。" },
+      { label:"しらばっくれる", bare:5, shinrai:-5, flavor:"「うちからは送っていないと思いますが…」と誤魔化した。その場はしのいだが、なんとなく後ろめたい。" }
+    ]
+  },
+  { turn:3, type:"choice", icon:"🖨️", title:"控えを刷り直すか", text:"🧾正しい送付先の控えが手元にある。今すぐ差し替えて、何事もなかったことにできるかもしれない。",
+    choices:[
+      { label:"今すぐ差し替える", bare:-5, shinrai:5, flavor:"🖨️急いで正しい控えを刷り直し、ファイルをすり替えた。バレるリスクが少し下がった。" },
+      { label:"後回しにする", bare:5, shinrai:0, flavor:"今は手が離せず後回しに。机の上に誤送信の控えが残ったままになっている。" }
+    ]
+  },
+  { turn:4, type:"choice", icon:"📳", title:"上司から着信", text:"外出中の上司からスマホに電話が。出るべきか、📵マナーモードでやり過ごすべきか。",
+    choices:[
+      { label:"出て正直に報告する", bare:10, shinrai:10, flavor:"思い切って報告した。上司は一瞬絶句したが、「早めに言ってくれて助かる」とだけ返ってきた。" },
+      { label:"マナーモードで無視する", bare:5, shinrai:-10, flavor:"📵着信音を切り、見なかったことにした。心臓に悪い。" }
+    ]
+  },
+  { turn:5, type:"choice", icon:"🗯️", title:"隣の席の視線", text:"隣の席の同僚が「なんか今日焦ってるよね？」とこちらをちらちら見ている。",
+    choices:[
+      { label:"世間話で誤魔化す", bare:-5, shinrai:0, flavor:"「ちょっと寝不足で〜」と笑って流した。ひとまず追及はされなかった。" },
+      { label:"聞こえないふりをする", bare:10, shinrai:-5, flavor:"聞こえないふりをしたが、逆に「怪しい」と思われた気配がある。" }
+    ]
+  },
+  { turn:6, type:"choice", icon:"🖥️", title:"正式な訂正メールを送るか", text:"🧾誤送信先へ、正式な謝罪と訂正のメールを送るかどうかの判断。根本対応にはなるが、記録が残る。",
+    choices:[
+      { label:"送る(根本対応)", bare:5, shinrai:10, flavor:"📚社内規定に沿って丁寧な訂正メールを送った。誠実な対応として、後々の信頼につながりそうだ。" },
+      { label:"送らない", bare:0, shinrai:-5, flavor:"当面は様子見にした。何も起きなければこのまま忘れ去られるかもしれない。" }
+    ]
+  },
+  { turn:7, type:"choice", icon:"🗞️", title:"社内チャットの噂", text:"💬社内チャットで「なんかFAXの誤送信があったらしい」という話題が流れ始めた。",
+    choices:[
+      { label:"火消しに走る", bare:-10, shinrai:5, flavor:"それとなく話に入り、「もう解決したみたいだよ」と場を収めた。" },
+      { label:"放置する", bare:10, shinrai:0, flavor:"見て見ぬふりをしたら、噂はどんどん独り歩きしていった。" }
+    ]
+  },
+  { turn:8, type:"resolution", icon:"👔", title:"上司、帰社", text:"上司が外出から戻ってきた。すべての行動の結果が、ここで判明する。" }
+];
+
+// 誤爆先(周回ごとにランダムで1つ選ばれる。数値・選択肢構造には影響しない)
+const TARGETS = [
+  { id:"shacho",   emoji:"😨", name:"ワンマン社長" },
+  { id:"senpai",   emoji:"💗", name:"片思いの先輩" },
+  { id:"kyougou",  emoji:"🏢", name:"競合他社" },
+  { id:"claimer",  emoji:"😑", name:"クレーマー気質の取引先" },
+  { id:"ippan",    emoji:"🌀", name:"見ず知らずの一般人" }
+];
+
+// ターン1・2・6・7だけ、誤爆先に応じて状況描写を差し替える
+const TARGET_TEXT_OVERRIDES = {
+  1: {
+    shacho:  "「まさかとは思うけど、これ社長に送ってないよね……？」画面を二度見した。",
+    senpai:  "よりによって、密かに気になっているあの先輩に送ってしまった。穴があったら入りたい。",
+    kyougou: "よりによって競合の会社に送ってしまった。情報漏洩を疑われてもおかしくない内容だった。",
+    claimer: "あの取引先に送ってしまった。ただでさえうるさい相手なのに、墓穴を掘った気しかしない。",
+    ippan:   "全く見覚えのない会社の名前。せめてもの救いは、実害がなさそうなことだけ。"
+  },
+  2: {
+    shacho:  "「……これ、どういうことか説明してもらえるかな」低い声で電話がかかってきた。",
+    senpai:  "「あ、あの…変な書類届いたんですけど…(笑)」先輩は笑っているが、地味に気まずい空気が流れる。",
+    kyougou: "「御社から弊社に、こういった書類が届いておりまして……」やけに事務的な声で、逆に怖い。",
+    claimer: "「はぁ？なんですかこれ！ちゃんと確認したんですか！？」開口一番のお叱りだった。",
+    ippan:   "「あの…そちらから変な書類が届いたのですが」と電話が鳴った。"
+  },
+  6: {
+    shacho:  "🧾社長宛に訂正メールを送るかどうか。粗相の証拠を自分から残しに行くようなものでもある。",
+    senpai:  "🧾先輩に「訂正版です、先ほどは失礼しました」と送るべきか。地味に文面に悩む。",
+    kyougou: "🧾競合他社に正式な訂正文書を送るべきか。下手に痕跡を残すと後で問題になるかもしれない。",
+    claimer: "🧾クレーム癖のあるあの取引先へ、律儀に訂正メールを送るべきか。相手を刺激しないか少し不安だ。",
+    ippan:   "🧾誤送信先へ、正式な謝罪と訂正のメールを送るかどうかの判断。根本対応にはなるが、記録が残る。"
+  },
+  7: {
+    shacho:  "「社長に何か送っちゃったらしいよ」……その噂だけは、本当に洒落にならない。",
+    senpai:  "「なんかOLちゃん、〇〇先輩に変なの送ったらしいよ」変な方向の噂まで広まりそうだ。",
+    kyougou: "「うちの情報、競合に漏れたんじゃ……」社内がざわつく。事の重大さが噂にも表れている。",
+    claimer: "💬社内チャットで「なんかFAXの誤送信があったらしい」という話題が流れ始めた。",
+    ippan:   "💬社内チャットで「なんかFAXの誤送信があったらしい」という話題が流れ始めた。"
+  }
+};
+
+// T7開始時バレ度が高い場合のみ出現する専用の暴発選択肢(大炎上への専用ルート)
+const T7_BURST_CHOICE = {
+  label: "逆ギレして開き直る",
+  bare: 40, shinrai: -30,
+  flavor: "「もう知りません!」感情のまま一方的にまくしたてた。抑えが効かず、自分でも引くくらい大きな声が出た。"
+};
+
+function getChoicesFor(ev){
+  if(ev.turn === 7 && state.bare >= 40){
+    return [...ev.choices, T7_BURST_CHOICE];
+  }
+  return ev.choices;
+}
+
+function currentEventText(ev){
+  const override = TARGET_TEXT_OVERRIDES[ev.turn];
+  if(override && state.target && override[state.target.id]) return override[state.target.id];
+  return ev.text;
+}
+
+// 周回カウント(ページを閉じるとリセット。1周目=オーバーリアクション上司、2周目以降=ポーカーフェイス上司)
+let playthroughCount = 1;
+
+function clamp(v){ return Math.max(0, Math.min(100, v)); }
+
+function initGame(){
+  const target = TARGETS[Math.floor(Math.random() * TARGETS.length)];
+  state = { turnIdx:0, bare:0, shinrai:50, gameOver:false, target };
+  document.getElementById("overlay").style.display = "none";
+  document.getElementById("msg").textContent = playthroughCount >= 2
+    ? "……心なしか、今日の上司はいつもと様子が違う気がする。"
+    : "上司が外出から戻るまでに、事態を収拾せよ。";
+  updateTargetBadge();
+  updateBossPanel();
+  renderEvent();
+}
+
+function updateTargetBadge(){
+  const el = document.getElementById("targetBadge");
+  if(el) el.textContent = state.target.emoji + " 誤爆先:" + state.target.name;
+}
+
+function nextPlaythrough(){
+  playthroughCount++;
+  initGame();
+}
+
+// 1周目:オーバーリアクション上司(内部値に忠実に反応。表情そのものがチュートリアル)
+function bossIconOverreact(bare, shinrai){
+  if(bare >= 90) return "😱";
+  if(bare >= 70){
+    if(shinrai < 30) return "👹";
+    if(shinrai < 60) return "😡";
+    return "🤔";
+  }
+  if(bare >= 40){
+    if(shinrai < 30) return "😨";
+    if(shinrai < 60) return "😰";
+    return "🙂‍↕️";
+  }
+  // bare < 40
+  if(shinrai >= 60) return "😌";
+  return "☺️";
+}
+
+// 2周目以降:ポーカーフェイス上司(基本は無表情寄りで動かない。本当に危険な時だけ漏れる)
+function bossIconPoker(turnIdx, bare, shinrai){
+  if(bare >= 90) return "😱"; // 限界だけは隠せない
+  if(bare >= 70 && shinrai < 20) return "👹"; // かなりレアな条件でのみ
+  if(bare >= 75) return "🤔"; // ほんの少しだけ動揺が漏れる
+  // それ以外はほぼ無風。turnごとにわずかに表情を変えるが、情報量はほぼ無い
+  return (turnIdx % 2 === 0) ? "☺️" : "😌";
+}
+
+function bossIconFor(turnIdx, bare, shinrai){
+  return playthroughCount >= 2
+    ? bossIconPoker(turnIdx, bare, shinrai)
+    : bossIconOverreact(bare, shinrai);
+}
+
+function updateBossPanel(){
+  document.getElementById("turnBadge").textContent = "TURN " + (state.turnIdx+1) + " / 8";
+  const icon = document.getElementById("bossIcon");
+  const newIcon = bossIconFor(state.turnIdx, state.bare, state.shinrai);
+  if(icon.textContent !== newIcon){
+    icon.textContent = newIcon;
+    icon.classList.remove("bump");
+    void icon.offsetWidth;
+    icon.classList.add("bump");
+  }
+}
+
+function arrowSpan(delta, isBare){
+  if(delta === 0) return "";
+  const mag = Math.abs(delta) >= 13 ? 2 : 1;
+  const arrow = (delta > 0 ? "↑" : "↓").repeat(mag);
+  const label = isBare ? "バレ度" : "信頼度";
+  let cls;
+  if(isBare) cls = delta > 0 ? "bareUp" : "bareDown";
+  else cls = delta > 0 ? "shinraiUp" : "shinraiDown";
+  return `<span class="${cls}">${label}${arrow}</span>`;
+}
+
+function renderEvent(){
+  const ev = EVENTS[state.turnIdx];
+  const card = document.getElementById("eventCard");
+  const evText = currentEventText(ev);
+
+  if(ev.type === "forced"){
+    card.innerHTML = `
+      <div class="event-icon">${ev.icon}</div>
+      <div class="event-title">${ev.title}</div>
+      <div class="event-text">${evText}</div>
+      <div class="advance-wrap">
+        <button class="advance-btn" onclick="advanceForced()">▶ 続ける</button>
+      </div>
+    `;
+  } else if(ev.type === "choice"){
+    card.innerHTML = `
+      <div class="event-icon">${ev.icon}</div>
+      <div class="event-title">${ev.title}</div>
+      <div class="event-text">${evText}</div>
+      ${getChoicesFor(ev).map((c,i) => `
+        <button class="choice-btn" onclick="chooseOption(${i})">
+          <span class="clabel">${c.label}</span>
+          <span class="cdelta">${arrowSpan(c.bare,true)}${arrowSpan(c.shinrai,false)}</span>
+        </button>
+      `).join("")}
+    `;
+  } else if(ev.type === "resolution"){
+    card.innerHTML = `
+      <div class="event-icon">${ev.icon}</div>
+      <div class="event-title">${ev.title}</div>
+      <div class="event-text">${evText}</div>
+      <div class="advance-wrap">
+        <button class="advance-btn" onclick="resolveEnding()">▶ 結果を見る</button>
+      </div>
+    `;
+  }
+}
+
+function advanceForced(){
+  const ev = EVENTS[state.turnIdx];
+  state.bare = clamp(state.bare + ev.effect.bare);
+  document.getElementById("msg").textContent = ev.resultText;
+  updateBossPanel();
+  if(checkInstantFail()) return;
+  state.turnIdx++;
+  renderEvent();
+  updateBossPanel();
+}
+
+function chooseOption(i){
+  const ev = EVENTS[state.turnIdx];
+  const c = getChoicesFor(ev)[i];
+  state.bare = clamp(state.bare + c.bare);
+  state.shinrai = clamp(state.shinrai + c.shinrai);
+  document.getElementById("msg").textContent = c.flavor;
+  updateBossPanel();
+  if(checkInstantFail()) return;
+  state.turnIdx++;
+  renderEvent();
+  updateBossPanel();
+}
+
+function checkInstantFail(){
+  if(state.bare >= 70){
+    state.gameOver = true;
+    setTimeout(() => showEnding("burst"), 400);
+    return true;
+  }
+  return false;
+}
+
+function resolveEnding(){
+  let type;
+  if(state.shinrai >= 60 && state.bare < 50) type = "best";
+  else if(state.bare >= 50 && state.shinrai >= 60) type = "goodcaught";
+  else if(state.bare >= 50 && state.shinrai < 60) type = "scold";
+  else type = "hidden";
+  showEnding(type);
+}
+
+function showEnding(type){
+  state.gameOver = true;
+  const overlay = document.getElementById("overlay");
+  overlay.style.display = "flex";
+
+  const endings = {
+    best: {
+      big:"🎉", title:"見事な火消し",
+      body:"上司が戻ってきたが、何も気づかなかった。書類はすべて正しく差し替わり、社内の噂も鎮火済み。<br>今日も定時で帰れそうだ。"
+    },
+    goodcaught: {
+      big:"🤝", title:"正直に言ってくれて助かった",
+      body:"事態は上司の耳にも入っていたが、こまめな報告と誠実な対応が功を奏した。<br>「早めに言ってくれて助かったよ」——むしろ評価が上がった。"
+    },
+    scold: {
+      big:"😱", title:"大目玉",
+      body:"隠しきれなかった。上司の前に立たされ、盛大な説教タイムが始まる。<br>「なんでもっと早く言わなかったの…」"
+    },
+    hidden: {
+      big:"🫥", title:"隠し通せたが…",
+      body:"誰にもバレずに一日が終わった。けれど、誤送信した書類は今もどこかの会社の引き出しに眠っている。<br>いつか、もっと大きな形で戻ってくるかもしれない。"
+    },
+    burst: {
+      big:"💥", title:"大炎上",
+      body:"隠そうとすればするほど、事態は悪化していった。上司が戻る前に、事態が決定的に発覚してしまう。<br>「最初から言ってくれれば…」"
+    }
+  };
+
+  const e = endings[type];
+  overlay.innerHTML = `
+    <div class="big">${e.big}</div>
+    <h2>${e.title}</h2>
+    <p>${e.body}</p>
+    <div class="btnrow">
+      <button class="good" onclick="nextPlaythrough()">🔁 もう一度</button>
+    </div>
+  `;
+}
+
+function showIntro(){
+  const overlay = document.getElementById("overlay");
+  overlay.style.display = "flex";
+  overlay.innerHTML = `
+    <div class="event-icon" style="font-size:28px;">📖</div>
+    <h2>遊び方</h2>
+    <div class="intro-body">
+      得意先へのFAXを誤送信してしまったOLちゃん。<br>
+      上司が戻るまでの<b>8ターン</b>、毎ターン起きる出来事にどう対応するか選択していく。<br><br>
+      数値は表示されない。頼りになるのは<b>上司の気配アイコン</b>だけ。<br>
+      選択肢には↑↑/↓↓で影響の大小だけが示されるので、様子を見ながら判断しよう。<br><br>
+      隠しきれなくなると、8ターンを待たずに終わることもある。
+    </div>
+    <div class="btnrow">
+      <button class="good" onclick="initGame()">はじめる</button>
+    </div>
+  `;
+}
+
+showIntro();
+</script>
+</body>
+</html>
